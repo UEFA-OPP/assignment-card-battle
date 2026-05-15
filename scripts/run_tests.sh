@@ -47,14 +47,13 @@ download_junit() {
 compile_all() {
     mkdir -p "$BUILD_DIR"
 
-    # src/ хавтсаас бүх .java файлыг recursive олж компайлдана
-    SRC_FILES=$(find "$SRC_DIR" -name '*.java' 2>/dev/null)
+    mapfile -t SRC_FILES < <(find "$SRC_DIR" -name '*.java' 2>/dev/null)
 
-    if [ -z "$SRC_FILES" ]; then
+    if [ ${#SRC_FILES[@]} -eq 0 ]; then
         echo -e "${YELLOW}  ⚠ src/-д .java файл олдсонгүй. Эхлэх үед хэвийн.${RESET}"
     else
         echo -e "${DIM}[1/3] Source (src/) компайл хийж байна...${RESET}"
-        javac -d "$BUILD_DIR" $SRC_FILES 2>&1
+        javac -d "$BUILD_DIR" "${SRC_FILES[@]}" 2>&1
         if [ $? -ne 0 ]; then
             echo -e "${RED}  ✗ Source компайл алдаатай!${RESET}"
             exit 1
@@ -136,8 +135,6 @@ main() {
     bonus_p=$(echo "$bonus_result" | awk '{print $1}')
     bonus_t=$(echo "$bonus_result" | awk '{print $2}')
 
-    # Auto-grade = 40% of total.
-    # Дотоод жин: Core=24, Stretch=12, Bonus=4 (нийт 40)
     score=$(awk -v cp="$core_p" -v ct="$core_t" \
                 -v sp="$stretch_p" -v st="$stretch_t" \
                 -v bp="$bonus_p" -v bt="$bonus_t" \
@@ -171,13 +168,11 @@ main() {
     echo -e "${DIM}  (Нийт онооноос 40% — бусад 60% нь гараар шалгагдана: UI/UX, creativity, testing, quality, docs)${RESET}"
     echo ""
 
-    # AI Detection — src/ доор байгаа бүх .java файлыг нэгтгэж шалгана
     echo -e "${DIM}AI Detection шалгаж байна...${RESET}"
-    SRC_FILES=$(find "$SRC_DIR" -name '*.java' 2>/dev/null)
-    if [ -n "$SRC_FILES" ]; then
-        # Нэгтгэн нэг tmp файлд бичээд шалгах
+    mapfile -t SRC_FILES < <(find "$SRC_DIR" -name '*.java' 2>/dev/null)
+    if [ ${#SRC_FILES[@]} -gt 0 ]; then
         TMP_COMBINED=$(mktemp)
-        for f in $SRC_FILES; do
+        for f in "${SRC_FILES[@]}"; do
             cat "$f" >> "$TMP_COMBINED"
             echo "" >> "$TMP_COMBINED"
         done
